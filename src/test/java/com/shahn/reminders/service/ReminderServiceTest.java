@@ -108,5 +108,40 @@ class ReminderServiceTest {
 
         assertInstanceOf(BillOutcome.NotDue.class, outcome);
     }
+
+    @Test
+    void paymentIsCheckedBeforeOptOut() {
+        pay(dec(19));
+
+        var outcome = service.decide(bill("C-04", Biller.INTERNET, dec(19)));
+
+        assertInstanceOf(BillOutcome.Paid.class, outcome);
+    }
+
+    @Test
+    void paidExactlyOnTheFeeDateIsPaid() {
+        pay(dec(18));
+
+        var outcome = service.decide(bill("C-01", Biller.ELECTRICITY, dec(15)));
+
+        assertInstanceOf(BillOutcome.Paid.class, outcome);
+    }
+
+    @Test
+    void feeDateTonightIsDueSoonWithZeroDays() {
+        var outcome = service.decide(bill("C-01", Biller.INTERNET, dec(20)));
+
+        var soon = assertInstanceOf(BillOutcome.DueSoon.class, outcome);
+        assertEquals(0, soon.daysLeft());
+    }
+
+    @Test
+    void threeDaysLeftIsDueSoonButFourIsNotDue() {
+        var three = service.decide(bill("C-01", Biller.INTERNET, dec(23)));
+        var four = service.decide(bill("C-01", Biller.INTERNET, dec(24)));
+
+        assertInstanceOf(BillOutcome.DueSoon.class, three);
+        assertInstanceOf(BillOutcome.NotDue.class, four);
+    }
     
 }
