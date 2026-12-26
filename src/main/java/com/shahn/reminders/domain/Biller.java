@@ -2,28 +2,47 @@ package com.shahn.reminders.domain;
 
 import java.util.Optional;
 
-/**
- * The billers Shahn collects for.
- * TODO Part 1: give every constant its display name, grace days and late fee (README.md, "Billers"),
- * keep them in final fields set by a constructor, and implement the methods below.
- */
+/** The billers Shahn collects for. Money is stored in piastres. */
 public enum Biller {
-    ELECTRICITY, WATER, GAS, INTERNET, MOBILE;
+    ELECTRICITY("Electricity", 3, 3_000L),
+    WATER("Water", 5, 1_500L),
+    GAS("Gas", 3, 2_000L),
+    INTERNET("Internet", 0, 2_500L),
+    MOBILE("Mobile", 0, 1_000L);
+
+    private final String displayName;
+    private final int graceDays;
+    private final long lateFeePiastres;
+
+    Biller(String displayName, int graceDays, long lateFeePiastres) {
+        this.displayName = displayName;
+        this.graceDays = graceDays;
+        this.lateFeePiastres = lateFeePiastres;
+    }
 
     public String displayName() {
-        throw new UnsupportedOperationException("TODO Part 1");
+        return displayName;
     }
 
     public int graceDays() {
-        throw new UnsupportedOperationException("TODO Part 1");
+        return graceDays;
     }
 
     public long lateFeePiastres() {
-        throw new UnsupportedOperationException("TODO Part 1");
+        return lateFeePiastres;
     }
 
-    /** " electricity " and "ELECTRICITY" give ELECTRICITY; "ELECTRICTY" gives Optional.empty(). It never throws. */
+    /** Trims whitespace and ignores case. Unknown or null codes return Optional.empty(). */
     public static Optional<Biller> fromCode(String code) {
-        throw new UnsupportedOperationException("TODO Part 1");
+        if (code == null || code.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = code.trim();
+        for (Biller biller : values()) {
+            if (biller.name().equalsIgnoreCase(normalized)) {
+                return Optional.of(biller);
+            }
+        }
+        return Optional.empty();
     }
 }
