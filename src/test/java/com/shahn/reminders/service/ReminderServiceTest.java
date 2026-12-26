@@ -143,5 +143,55 @@ class ReminderServiceTest {
         assertInstanceOf(BillOutcome.DueSoon.class, three);
         assertInstanceOf(BillOutcome.NotDue.class, four);
     }
-    
+
+    @Test
+    void overdueMessageIsExact() {
+        var outcome = service.decide(new Bill("B-1001", "C-01", Biller.ELECTRICITY, 41500, dec(15)));
+
+        notifier.send("01000000101", service.message(outcome));
+
+        assertEquals(List.of("""
+                Shahn: your Electricity bill B-1001 of 415.00 EGP is 5 days late.
+                A late fee of 30.00 EGP applies. Pay in the Shahn app today."""), sent);
+    }
+
+    @Test
+    void dueTodayMessageIsExact() {
+        var outcome = service.decide(new Bill("B-1009", "C-01", Biller.INTERNET, 30000, dec(20)));
+
+        notifier.send("01000000101", service.message(outcome));
+
+        assertEquals(List.of("""
+                Shahn: your Internet bill B-1009 of 300.00 EGP is due today.
+                Pay by 2026-12-20 to avoid a 25.00 EGP late fee."""), sent);
+    }
+
+    @Test
+    void brokenLinesAreRejectedAndTheBatchGoesOn() throws Exception {
+        NightReport report = App.run(Path.of("data"), clock, notifier, billId -> true);
+
+        assertEquals(List.of(
+                "bills.csv line 14: unknown biller \"ELECTRICTY\"",
+                "bills.csv line 23: amount must be more than 0"), report.rejectedLines());
+        
+        assertEquals(26, report.linesRead());
+    }
+
+    @Test
+    void fullNightReportForTheRealData() throws Exception {
+        var gateway = new FakeBillerGateway(Path.of("data", "biller_open.csv"));
+
+        NightReport report = App.run(Path.of("data"), clock, notifier, gateway);
+
+        String firstFourLines = String.join("\n", report.print().lines().limit(4).toList());
+        assertEquals("""
+                Shahn night report · 2026-12-20
+                Lines read: 26 · Rejected lines: 2
+                Paid 7 · Paid late 3 · Due soon 4 · Overdue 3 · Skipped 3 · Not due 4
+                Reminders sent: 7 · Late fees: 125.00 EGP""", firstFourLines);
+        
+        assertEquals(9, gateway.calls());
+        assertEquals(7, sent.size());
+        assertTrue(report.billerCheckTime().toMillis() < 1000);
+    }
 }
