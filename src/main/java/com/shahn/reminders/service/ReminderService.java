@@ -10,6 +10,13 @@ import com.shahn.reminders.domain.Payment;
 import com.shahn.reminders.gateway.BillerGateway;
 import com.shahn.reminders.notify.Notifier;
 import com.shahn.reminders.repo.Repository;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /** The nightly batch. TODO Part 2: decide every bill, send the reminders and build the NightReport. */
 public class ReminderService {
