@@ -215,16 +215,15 @@ class ReminderServiceTest {
         assertEquals(1, loaded.bills().size());
         assertEquals(Biller.ELECTRICITY, loaded.bills().getFirst().biller());
     }
-
     @Test
     void closedReminderBecomesPaidWithoutSending() {
         var customers = new InMemoryRepository<Customer, String>(Customer::customerId);
         customers.save(new Customer("C", "Customer", "010", false));
         var payments = new InMemoryRepository<Payment, String>(Payment::billId);
         List<String> sent = new ArrayList<>();
-        var service = new ReminderService(customers, payments, CLOCK,
+        var service = new ReminderService(customers, payments, clock,
                 (phone, text) -> sent.add(text), id -> false);
-        var bill = new Bill("B", "C", Biller.INTERNET, 100, TODAY);
+        var bill = new Bill("B", "C", Biller.INTERNET, 100, TONIGHT);
         var report = service.run(List.of(bill), 1, List.of());
         assertEquals(1, report.paid());
         assertEquals(0, report.dueSoon());
@@ -238,10 +237,10 @@ class ReminderServiceTest {
         customers.save(new Customer("out", "Out", "010", true));
         customers.save(new Customer("none", "None", "", false));
         var payments = new InMemoryRepository<Payment, String>(Payment::billId);
-        var service = new ReminderService(customers, payments, CLOCK, (p, t) -> {}, id -> true);
+        var service = new ReminderService(customers, payments, clock, (p, t) -> {}, id -> true);
         for (var entry : List.of(java.util.Map.entry("missing", "unknown customer"),
                 java.util.Map.entry("out", "customer opted out"), java.util.Map.entry("none", "no phone"))) {
-            var bill = new Bill("B", entry.getKey(), Biller.MOBILE, 100, TODAY);
+            var bill = new Bill("B", entry.getKey(), Biller.MOBILE, 100, TONIGHT);
             var skipped = assertInstanceOf(BillOutcome.Skipped.class, service.decide(bill));
             assertEquals(entry.getValue(), skipped.reason());
         }
