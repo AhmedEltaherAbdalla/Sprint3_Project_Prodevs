@@ -1,14 +1,14 @@
 package com.shahn.reminders.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.shahn.reminders.App;
+import com.shahn.reminders.gateway.FakeBillerGateway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +20,8 @@ import com.shahn.reminders.domain.Payment;
 import com.shahn.reminders.notify.Notifier;
 import com.shahn.reminders.repo.InMemoryRepository;
 import com.shahn.reminders.repo.Repository;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /*
  * TODO Part 3: at least 10 tests, each with a fixed Clock (Clock.fixed(...)) and a Notifier lambda that records
