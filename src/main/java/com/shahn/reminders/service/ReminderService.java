@@ -8,15 +8,12 @@ import com.shahn.reminders.domain.BillOutcome;
 import com.shahn.reminders.domain.Customer;
 import com.shahn.reminders.domain.Payment;
 import com.shahn.reminders.gateway.BillerGateway;
+import com.shahn.reminders.gateway.ParallelBillerChecker;
 import com.shahn.reminders.notify.Notifier;
 import com.shahn.reminders.repo.Repository;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 /** The nightly batch. TODO Part 2: decide every bill, send the reminders and build the NightReport. */
 public class ReminderService {
@@ -93,31 +90,9 @@ public class ReminderService {
      */
     public NightReport run(List<Bill> bills, int linesRead, List<String> rejectedLines) {
         List<BillOutcome> outcomes = bills.stream().map(this::decide).toList();
-        List<BillOutcome> resolved = new ArrayList<>(outcomes);
-        long start = System.nanoTime();
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            List<Future<Boolean>> checks = new ArrayList<>();
-            List<Integer> indexes = new ArrayList<>();
-            for (int i = 0; i < outcomes.size(); i++) {
-                BillOutcome outcome = outcomes.get(i);
-                if (outcome instanceof BillOutcome.DueSoon || outcome instanceof BillOutcome.Overdue) {
-                    indexes.add(i);
-                    checks.add(executor.submit(() -> gateway.isStillOpen(outcome.bill().billId())));
-                }
-            }
-            for (int i = 0; i < checks.size(); i++) {
-                if (!checks.get(i).get()) {
-                    int index = indexes.get(i);
-                    resolved.set(index, new BillOutcome.Paid(outcomes.get(index).bill(), runDate(), "BRANCH"));
-                }
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Biller checks interrupted", e);
-        } catch (ExecutionException e) {
-            throw new IllegalStateException("Biller check failed", e.getCause());
-        }
-        Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
+        var checkResult = ParallelBillerChecker.checkOpenBills(outcomes, gateway, runDate());
+        List<BillOutcome> resolved = checkResult.outcomes();
+        Duration elapsed = checkResult.elapsed();
         int paid = 0, paidLate = 0, dueSoon = 0, overdue = 0, skipped = 0, notDue = 0, sent = 0;
         long fees = 0;
         for (BillOutcome outcome : resolved) {
