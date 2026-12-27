@@ -58,3 +58,15 @@ Before a reminder is sent, `FakeBillerGateway.isStillOpen(billId)` asks the bill
 - a broken line is rejected with its line number, and the batch goes on
 - the exact text of both messages, checked through a `Notifier` lambda that records messages in a list
 - the full night report for the real data in `data/`
+
+## Team Prodevs
+Repository: https://github.com/AhmedEltaherAbdalla/Sprint3_Project_Prodevs
+
+| Member | Name | Role |
+|---|---|---|
+| 1 | Ahmed Eltaher| Team lead |
+| 2 | Kerolos Fady   | Domain |
+| 3 | Iman Wael| Service and loading |
+| 4 | Hatem Ashraf| Concurrency |
+| 5 | Ahmed Fattouh | Tests and night report file |
+| 6 | Elsayed Deraz| Night report formatting |

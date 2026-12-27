@@ -11,6 +11,8 @@ import com.shahn.reminders.notify.ConsoleNotifier;
 import com.shahn.reminders.notify.Notifier;
 import com.shahn.reminders.service.NightReport;
 import com.shahn.reminders.service.ReminderService;
+import com.shahn.reminders.service.ReportWriter;
+
 /**
  * Shahn's nightly reminder batch.
  * Run it from IntelliJ, or in a terminal: mvn -q compile exec:java
@@ -29,6 +31,7 @@ public class App {
                 new FakeBillerGateway(data.resolve("biller_open.csv")));
         System.out.println(report.print());
         report.rejectedLines().forEach(System.out::println);
+        ReportWriter.write(report, Path.of("night-report.txt"));    
     }
 
     /** Batch entry point for the CLI and tests. */

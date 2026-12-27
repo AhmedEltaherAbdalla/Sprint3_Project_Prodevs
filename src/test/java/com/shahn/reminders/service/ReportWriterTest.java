@@ -1,4 +1,4 @@
-﻿package com.shahn.reminders.service;
+package com.shahn.reminders.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

@@ -1,4 +1,4 @@
-﻿package com.shahn.reminders.service;
+package com.shahn.reminders.service;
 
 import java.io.IOException;
 import java.nio.file.Files;
