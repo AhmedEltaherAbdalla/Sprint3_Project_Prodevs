@@ -196,4 +196,53 @@ class ReminderServiceTest {
         assertEquals(7, sent.size());
         assertTrue(report.billerCheckTime().toMillis() < 1000);
     }
+     @Test
+    void loaderContinuesAfterInvalidRows(@TempDir Path data) throws Exception {
+        Files.writeString(data.resolve("customers.csv"), "id,name,phone,optedOut\nC1,A,010,false\n");
+        Files.writeString(data.resolve("payments.csv"), "billId,paidOn,amountPiastres,channel\n");
+        Files.writeString(data.resolve("bills.csv"), """
+                billId,customerId,biller,amountPiastres,dueDate
+                B1,C1,ELECTRICTY,100,2026-12-20
+                B2,C1,WATER,0,2026-12-20
+                B3,C1, electricity ,100,2026-12-20
+                """);
+        var loaded = BatchLoader.load(data);
+        assertEquals(3, loaded.linesRead());
+        assertEquals(List.of("bills.csv line 2: unknown biller \"ELECTRICTY\"",
+                "bills.csv line 3: amount must be more than 0"), loaded.rejectedLines());
+        assertEquals(1, loaded.bills().size());
+        assertEquals(Biller.ELECTRICITY, loaded.bills().getFirst().biller());
+    }
+
+    @Test
+    void closedReminderBecomesPaidWithoutSending() {
+        var customers = new InMemoryRepository<Customer, String>(Customer::customerId);
+        customers.save(new Customer("C", "Customer", "010", false));
+        var payments = new InMemoryRepository<Payment, String>(Payment::billId);
+        List<String> sent = new ArrayList<>();
+        var service = new ReminderService(customers, payments, CLOCK,
+                (phone, text) -> sent.add(text), id -> false);
+        var bill = new Bill("B", "C", Biller.INTERNET, 100, TODAY);
+        var report = service.run(List.of(bill), 1, List.of());
+        assertEquals(1, report.paid());
+        assertEquals(0, report.dueSoon());
+        assertEquals(0, report.remindersSent());
+        assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    void skippedReasonsAreSpecific() {
+        var customers = new InMemoryRepository<Customer, String>(Customer::customerId);
+        customers.save(new Customer("out", "Out", "010", true));
+        customers.save(new Customer("none", "None", "", false));
+        var payments = new InMemoryRepository<Payment, String>(Payment::billId);
+        var service = new ReminderService(customers, payments, CLOCK, (p, t) -> {}, id -> true);
+        for (var entry : List.of(java.util.Map.entry("missing", "unknown customer"),
+                java.util.Map.entry("out", "customer opted out"), java.util.Map.entry("none", "no phone"))) {
+            var bill = new Bill("B", entry.getKey(), Biller.MOBILE, 100, TODAY);
+            var skipped = assertInstanceOf(BillOutcome.Skipped.class, service.decide(bill));
+            assertEquals(entry.getValue(), skipped.reason());
+        }
+    }
 }
+
