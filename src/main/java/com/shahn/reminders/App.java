@@ -19,8 +19,17 @@ public class App {
         Clock clock = Clock.fixed(runDate.atStartOfDay(CAIRO).toInstant(), CAIRO);
         System.out.println("Shahn night batch · data folder " + data.toAbsolutePath() + " · run date " + LocalDate.now(clock));
 
-        // TODO Part 2: load customers.csv, bills.csv and payments.csv into repositories (reject bad bill lines with a reason),
-        //              build a ReminderService with this clock, a Notifier and a FakeBillerGateway(data.resolve("biller_open.csv")),
-        //              run it, and print the NightReport.
+        NightReport report = run(data, clock, new ConsoleNotifier(),
+                new FakeBillerGateway(data.resolve("biller_open.csv")));
+        System.out.println(report.print());
+        report.rejectedLines().forEach(System.out::println);
+    }
+
+    /** Batch entry point for the CLI and tests. */
+    public static NightReport run(Path data, Clock clock, Notifier notifier, BillerGateway gateway)
+            throws java.io.IOException {
+        var loaded = BatchLoader.load(data);
+        var service = new ReminderService(loaded.customers(), loaded.payments(), clock, notifier, gateway);
+        return service.run(loaded.bills(), loaded.linesRead(), loaded.rejectedLines());
     }
 }
