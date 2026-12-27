@@ -1,0 +1,5 @@
+Shahn night report · 2026-12-20
+Lines read: 26 · Rejected lines: 2
+Paid 7 · Paid late 3 · Due soon 4 · Overdue 3 · Skipped 3 · Not due 4
+Reminders sent: 7 · Late fees: 125.00 EGP
+Biller checks took 222 ms
