@@ -4,7 +4,13 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
-
+import com.shahn.reminders.gateway.BillerGateway;
+import com.shahn.reminders.gateway.FakeBillerGateway;
+import com.shahn.reminders.io.BatchLoader;
+import com.shahn.reminders.notify.ConsoleNotifier;
+import com.shahn.reminders.notify.Notifier;
+import com.shahn.reminders.service.NightReport;
+import com.shahn.reminders.service.ReminderService;
 /**
  * Shahn's nightly reminder batch.
  * Run it from IntelliJ, or in a terminal: mvn -q compile exec:java
